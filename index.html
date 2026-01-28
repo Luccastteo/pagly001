@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SmartCart PRO - Controle Inteligente</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a0a; min-height: 100vh; display: flex; justify-content: center; }
+    #root { width: 100%; max-width: 430px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState } = React;
+
+    // Product database with categories and price history
+    const productDatabase = {
+      'Arroz Integral 1kg': { price: 8.99, category: 'Alimentos', history: [9.50, 9.20, 8.99, 9.10, 8.99] },
+      'Feijão Preto 1kg': { price: 7.49, category: 'Alimentos', history: [7.80, 7.60, 7.49, 7.55, 7.49] },
+      'Azeite Extra Virgem 500ml': { price: 24.90, category: 'Alimentos', history: [26.90, 25.50, 24.90, 25.20, 24.90] },
+      'Leite Integral 1L': { price: 5.99, category: 'Laticínios', history: [6.20, 6.10, 5.99, 6.05, 5.99] },
+      'Queijo Mussarela 200g': { price: 12.80, category: 'Laticínios', history: [13.50, 13.20, 12.80, 13.00, 12.80] },
+      'Café 500g': { price: 18.90, category: 'Bebidas', history: [19.90, 19.50, 18.90, 19.20, 18.90] },
+      'Sabonete Dove': { price: 4.50, category: 'Higiene', history: [4.80, 4.70, 4.50, 4.60, 4.50] },
+      'Detergente 500ml': { price: 2.99, category: 'Limpeza', history: [3.20, 3.10, 2.99, 3.05, 2.99] },
+    };
+
+    const simulateAI = () => {
+      const products = Object.keys(productDatabase);
+      const name = products[Math.floor(Math.random() * products.length)];
+      return new Promise(r => setTimeout(() => r({ name, ...productDatabase[name] }), 1500));
+    };
+
+    // Icons (thin style)
+    const Icon = ({ d, size = 22, active, fill }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill={fill || "none"} stroke={active ? "#a3e635" : "currentColor"} strokeWidth="1.5">
+        <path d={d} />
+      </svg>
+    );
+
+    const HomeIcon = ({ active }) => <svg width="22" height="22" viewBox="0 0 24 24" fill={active ? "#a3e635" : "none"} stroke={active ? "#a3e635" : "#525252"} strokeWidth="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+    const CartIcon = ({ active, size = 22 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={active ? "#a3e635" : "#525252"} strokeWidth="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>;
+    const ChartIcon = ({ active }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#a3e635" : "#525252"} strokeWidth="1.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>;
+    const WalletIcon = ({ active }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#a3e635" : "#525252"} strokeWidth="1.5"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>;
+    const ListIcon = ({ active }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active ? "#a3e635" : "#525252"} strokeWidth="1.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg>;
+    const CameraIcon = ({ size = 22 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>;
+    const PlusIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+    const MinusIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+    const TrashIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>;
+    const ArrowUpIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a3e635" strokeWidth="1.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>;
+    const ArrowDownIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f87171" strokeWidth="1.5"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>;
+    const BankIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>;
+    const CheckIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="20 6 9 17 4 12"/></svg>;
+    const CloseIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+    const BellIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>;
+    const TrendingIcon = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>;
+    const DownloadIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+
+    function App() {
+      const [tab, setTab] = useState('home');
+      const [cart, setCart] = useState([]);
+      const [scanning, setScanning] = useState(false);
+      const [showCamera, setShowCamera] = useState(false);
+      const [budget, setBudget] = useState(500);
+      const [isPro, setIsPro] = useState(false);
+      const [showPay, setShowPay] = useState(false);
+      const [banks, setBanks] = useState([]);
+      const [txns, setTxns] = useState([
+        { id: 1, type: 'income', desc: 'Salário', amount: 3500, date: '2026-01-20', cat: 'Renda' },
+        { id: 2, type: 'expense', desc: 'Mercado Extra', amount: 234.50, date: '2026-01-18', cat: 'Alimentos' },
+        { id: 3, type: 'expense', desc: 'Farmácia', amount: 89.90, date: '2026-01-15', cat: 'Saúde' },
+      ]);
+      const [showAddTxn, setShowAddTxn] = useState(false);
+      const [newTxn, setNewTxn] = useState({ type: 'expense', desc: '', amount: '', cat: 'Alimentos' });
+      const [showBanks, setShowBanks] = useState(false);
+      const [list, setList] = useState([
+        { id: 1, name: 'Arroz Integral 1kg', done: false },
+        { id: 2, name: 'Leite Integral 1L', done: false },
+        { id: 3, name: 'Café 500g', done: true },
+      ]);
+      const [newItem, setNewItem] = useState('');
+      const [goals, setGoals] = useState([
+        { id: 1, name: 'Emergência', target: 5000, current: 2350, color: '#a3e635' },
+        { id: 2, name: 'Viagem', target: 3000, current: 890, color: '#60a5fa' },
+      ]);
+      const [showGoal, setShowGoal] = useState(false);
+      const [newGoal, setNewGoal] = useState({ name: '', target: '' });
+      const [alerts] = useState([
+        { id: 1, msg: 'Café baixou 5%!', type: 'price' },
+        { id: 2, msg: '70% do orçamento usado', type: 'budget' },
+      ]);
+      const [showAlerts, setShowAlerts] = useState(false);
+      const [showHistory, setShowHistory] = useState(null);
+      const [showExport, setShowExport] = useState(false);
+
+      const cartTotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const income = txns.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = txns.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const balance = income - expense;
+
+      const scan = async () => {
+        setScanning(true);
+        const p = await simulateAI();
+        setCart(prev => {
+          const ex = prev.find(i => i.name === p.name);
+          if (ex) return prev.map(i => i.name === p.name ? { ...i, qty: i.qty + 1 } : i);
+          return [...prev, { ...p, qty: 1, id: Date.now() }];
+        });
+        setList(prev => prev.map(i => i.name === p.name ? { ...i, done: true } : i));
+        setScanning(false);
+        setShowCamera(false);
+      };
+
+      const updateQty = (id, d) => setCart(prev => prev.map(i => i.id === id ? (i.qty + d > 0 ? { ...i, qty: i.qty + d } : null) : i).filter(Boolean));
+      const removeItem = id => setCart(prev => prev.filter(i => i.id !== id));
+
+      const addTxn = () => {
+        if (newTxn.desc && newTxn.amount) {
+          setTxns(prev => [{ id: Date.now(), type: newTxn.type, desc: newTxn.desc, amount: parseFloat(newTxn.amount), date: new Date().toISOString().split('T')[0], cat: newTxn.cat }, ...prev]);
+          setNewTxn({ type: 'expense', desc: '', amount: '', cat: 'Alimentos' });
+          setShowAddTxn(false);
+        }
+      };
+
+      const checkout = () => {
+        if (cart.length) {
+          setTxns(prev => [{ id: Date.now(), type: 'expense', desc: `Compras (${cart.length} itens)`, amount: cartTotal, date: new Date().toISOString().split('T')[0], cat: 'Alimentos' }, ...prev]);
+          setCart([]);
+        }
+      };
+
+      const addListItem = () => {
+        if (newItem.trim()) {
+          setList(prev => [...prev, { id: Date.now(), name: newItem, done: false }]);
+          setNewItem('');
+        }
+      };
+
+      const addGoalFn = () => {
+        if (newGoal.name && newGoal.target) {
+          setGoals(prev => [...prev, { id: Date.now(), name: newGoal.name, target: parseFloat(newGoal.target), current: 0, color: ['#a3e635', '#60a5fa', '#f472b6'][prev.length % 3] }]);
+          setNewGoal({ name: '', target: '' });
+          setShowGoal(false);
+        }
+      };
+
+      const exportData = (fmt) => {
+        const data = { txns, balance, cart, list, goals, date: new Date().toISOString() };
+        const blob = fmt === 'json' 
+          ? new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+          : new Blob([`Data,Tipo,Descrição,Valor,Categoria\n${txns.map(t => `${t.date},${t.type},${t.desc},${t.amount},${t.cat}`).join('\n')}`], { type: 'text/csv' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `smartcart.${fmt}`;
+        a.click();
+        setShowExport(false);
+      };
+
+      const bankList = [
+        { id: 'nubank', name: 'Nubank', color: '#8A05BE' },
+        { id: 'inter', name: 'Inter', color: '#FF7A00' },
+        { id: 'itau', name: 'Itaú', color: '#003E6B' },
+        { id: 'bradesco', name: 'Bradesco', color: '#CC092F' },
+        { id: 'bb', name: 'BB', color: '#FFCC00' },
+        { id: 'santander', name: 'Santander', color: '#EC0000' },
+      ];
+
+      const toggleBank = id => setBanks(prev => prev.includes(id) ? prev.filter(b => b !== id) : [...prev, id]);
+
+      // Screens
+      const Home = () => (
+        <div className="screen">
+          <div className="header">
+            <div><span className="greeting">Olá! 👋</span><h1>SmartCart</h1></div>
+            <div className="hdr-right">
+              <button className="icon-btn notif" onClick={() => setShowAlerts(true)}>
+                <BellIcon />{alerts.length > 0 && <span className="dot">{alerts.length}</span>}
+              </button>
+              {!isPro ? <button className="pro-btn" onClick={() => setShowPay(true)}>PRO</button> : <span className="pro-active">✓ PRO</span>}
+            </div>
+          </div>
+
+          <div className="balance-card">
+            <span className="bal-label">Saldo Atual</span>
+            <h2 className="bal-value">R$ {balance.toFixed(2)}</h2>
+            <div className="bal-row">
+              <div className="bal-item"><ArrowUpIcon /><span className="green">R$ {income.toFixed(2)}</span></div>
+              <div className="bal-item"><ArrowDownIcon /><span className="red">R$ {expense.toFixed(2)}</span></div>
+            </div>
+          </div>
+
+          {goals.length > 0 && (
+            <div className="card">
+              <div className="card-hdr"><h3>Metas de Economia</h3><button className="link" onClick={() => setShowGoal(true)}>+ Nova</button></div>
+              {goals.slice(0, 2).map(g => (
+                <div key={g.id} className="goal-row">
+                  <div className="goal-info"><span>{g.name}</span><span className="small">R$ {g.current} / R$ {g.target}</span></div>
+                  <div className="bar"><div className="fill" style={{ width: `${(g.current / g.target) * 100}%`, background: g.color }} /></div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="actions">
+            <div className="action" onClick={() => setShowCamera(true)}>
+              <div className="action-icon green"><CameraIcon size={24} /></div>
+              <h4>Escanear</h4><p>IA reconhece preços</p>
+            </div>
+            <div className="action" onClick={() => setTab('cart')}>
+              {cart.length > 0 && <span className="badge">{cart.length}</span>}
+              <div className="action-icon gray"><CartIcon size={24} /></div>
+              <h4>Carrinho</h4><p>R$ {cartTotal.toFixed(2)}</p>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-hdr"><h3>Lista de Compras</h3><span className="small">{list.filter(i => i.done).length}/{list.length}</span></div>
+            {list.slice(0, 3).map(i => (
+              <div key={i.id} className={`list-item ${i.done ? 'done' : ''}`} onClick={() => setList(prev => prev.map(x => x.id === i.id ? { ...x, done: !x.done } : x))}>
+                <div className={`chk ${i.done ? 'on' : ''}`}>{i.done && <CheckIcon />}</div>
+                <span>{i.name}</span>
+              </div>
+            ))}
+            <button className="link" onClick={() => setTab('list')}>Ver lista →</button>
+          </div>
+
+          {cart.length > 0 && (
+            <div className="card">
+              <div className="card-hdr"><h3>Carrinho</h3><span className="green">R$ {cartTotal.toFixed(2)}</span></div>
+              {cart.slice(0, 3).map(i => <div key={i.id} className="mini-item"><span>{i.name}</span><span className="small">x{i.qty}</span></div>)}
+              <button className="btn-primary" onClick={checkout}>Finalizar</button>
+            </div>
+          )}
+
+          <div className="section"><h3>Transações Recentes</h3></div>
+          {txns.slice(0, 4).map(t => (
+            <div key={t.id} className="txn">
+              <div className={`txn-icon ${t.type}`}>{t.type === 'income' ? <ArrowUpIcon /> : <ArrowDownIcon />}</div>
+              <div className="txn-info"><span>{t.desc}</span><span className="small">{t.date} • {t.cat}</span></div>
+              <span className={t.type === 'income' ? 'green' : 'red'}>{t.type === 'income' ? '+' : '-'}R$ {t.amount.toFixed(2)}</span>
+            </div>
+          ))}
+        </div>
+      );
+
+      const List = () => (
+        <div className="screen">
+          <div className="page-hdr"><h1>Lista de Compras</h1><span className="green">{list.filter(i => i.done).length}/{list.length}</span></div>
+          <div className="add-row">
+            <input placeholder="Adicionar item..." value={newItem} onChange={e => setNewItem(e.target.value)} onKeyPress={e => e.key === 'Enter' && addListItem()} />
+            <button className="add-btn" onClick={addListItem}><PlusIcon /></button>
+          </div>
+          {list.filter(i => !i.done).map(i => (
+            <div key={i.id} className="list-full">
+              <div className="chk" onClick={() => setList(prev => prev.map(x => x.id === i.id ? { ...x, done: true } : x))} />
+              <span>{i.name}</span>
+              {productDatabase[i.name] && <span className="small">~R$ {productDatabase[i.name].price}</span>}
+              <button className="del-sm" onClick={() => setList(prev => prev.filter(x => x.id !== i.id))}><TrashIcon /></button>
+            </div>
+          ))}
+          {list.filter(i => i.done).length > 0 && (
+            <>
+              <div className="divider">Concluídos ({list.filter(i => i.done).length})</div>
+              {list.filter(i => i.done).map(i => (
+                <div key={i.id} className="list-full done">
+                  <div className="chk on" onClick={() => setList(prev => prev.map(x => x.id === i.id ? { ...x, done: false } : x))}><CheckIcon /></div>
+                  <span>{i.name}</span>
+                  <button className="del-sm" onClick={() => setList(prev => prev.filter(x => x.id !== i.id))}><TrashIcon /></button>
+                </div>
+              ))}
+            </>
+          )}
+          <div className="summary">
+            <span>Estimativa:</span>
+            <span className="green">R$ {list.filter(i => !i.done).reduce((s, i) => s + (productDatabase[i.name]?.price || 0), 0).toFixed(2)}</span>
+          </div>
+        </div>
+      );
+
+      const Cart = () => (
+        <div className="screen">
+          <div className="page-hdr"><h1>Carrinho</h1><button className="icon-btn" onClick={() => setShowExport(true)}><DownloadIcon /></button></div>
+          <div className="card">
+            <div className="row"><span>Orçamento</span><span>R$ {budget}</span></div>
+            <input type="range" min="100" max="2000" value={budget} onChange={e => setBudget(+e.target.value)} className="slider" />
+            <div className="prog-row">
+              <div className="bar"><div className="fill" style={{ width: `${Math.min((cartTotal / budget) * 100, 100)}%`, background: cartTotal > budget ? '#f87171' : '#a3e635' }} /></div>
+              <span className={cartTotal > budget ? 'red' : 'green'}>{((cartTotal / budget) * 100).toFixed(0)}%</span>
+            </div>
+          </div>
+
+          {cart.length === 0 ? (
+            <div className="empty">
+              <CartIcon size={48} />
+              <h3>Carrinho vazio</h3>
+              <p>Escaneie produtos</p>
+              <button className="btn-sec" onClick={() => setShowCamera(true)}><CameraIcon size={18} /> Escanear</button>
+            </div>
+          ) : (
+            <>
+              {cart.map(i => (
+                <div key={i.id} className="cart-item">
+                  <div className="cart-top">
+                    <span className="cart-name">{i.name}</span>
+                    <button className="trend-btn" onClick={() => setShowHistory(i)}><TrendingIcon /></button>
+                  </div>
+                  <div className="cart-meta"><span>R$ {i.price} un.</span><span className="small">{i.category}</span></div>
+                  <div className="cart-bottom">
+                    <div className="qty"><button onClick={() => updateQty(i.id, -1)}><MinusIcon /></button><span>{i.qty}</span><button onClick={() => updateQty(i.id, 1)}><PlusIcon /></button></div>
+                    <span className="green">R$ {(i.price * i.qty).toFixed(2)}</span>
+                    <button className="del-btn" onClick={() => removeItem(i.id)}><TrashIcon /></button>
+                  </div>
+                </div>
+              ))}
+              <div className="card">
+                <div className="row"><span>Total ({cart.reduce((s, i) => s + i.qty, 0)} itens)</span><span className="green big">R$ {cartTotal.toFixed(2)}</span></div>
+                {cartTotal > budget && <div className="warn">⚠️ R$ {(cartTotal - budget).toFixed(2)} acima do orçamento</div>}
+                <button className="btn-primary" onClick={checkout}>Finalizar</button>
+              </div>
+            </>
+          )}
+          <button className="fab" onClick={() => setShowCamera(true)}><CameraIcon size={24} /></button>
+        </div>
+      );
+
+      const Finance = () => {
+        const catSpend = txns.filter(t => t.type === 'expense').reduce((a, t) => ({ ...a, [t.cat]: (a[t.cat] || 0) + t.amount }), {});
+        return (
+          <div className="screen">
+            <div className="page-hdr">
+              <h1>Finanças</h1>
+              <div className="hdr-btns">
+                <button className="icon-btn" onClick={() => setShowExport(true)}><DownloadIcon /></button>
+                <button className="icon-btn" onClick={() => setShowAddTxn(true)}><PlusIcon /></button>
+              </div>
+            </div>
+            <div className="fin-cards">
+              <div className="fin-card"><span className="small">Saldo</span><span className={balance >= 0 ? 'green' : 'red'}>R$ {balance.toFixed(2)}</span></div>
+              <div className="fin-card"><span className="small">Entradas</span><span className="green">R$ {income.toFixed(2)}</span></div>
+              <div className="fin-card"><span className="small">Saídas</span><span className="red">R$ {expense.toFixed(2)}</span></div>
+            </div>
+
+            <div className="card">
+              <h3>Gastos por Categoria</h3>
+              {Object.entries(catSpend).map(([cat, amt]) => (
+                <div key={cat} className="spend-row">
+                  <div className="row"><span>{cat}</span><span>R$ {amt.toFixed(2)}</span></div>
+                  <div className="bar"><div className="fill" style={{ width: `${(amt / expense) * 100}%` }} /></div>
+                </div>
+              ))}
+            </div>
+
+            <div className="card">
+              <div className="card-hdr"><h3>Metas</h3><button className="link" onClick={() => setShowGoal(true)}>+ Nova</button></div>
+              {goals.map(g => (
+                <div key={g.id} className="goal-card">
+                  <div className="row"><span>{g.name}</span><span className="green">{((g.current / g.target) * 100).toFixed(0)}%</span></div>
+                  <div className="bar lg"><div className="fill" style={{ width: `${(g.current / g.target) * 100}%`, background: g.color }} /></div>
+                  <div className="row small"><span>R$ {g.current}</span><span>R$ {g.target}</span></div>
+                </div>
+              ))}
+            </div>
+
+            <div className="section"><h3>Histórico</h3></div>
+            {txns.map(t => (
+              <div key={t.id} className="txn">
+                <div className={`txn-icon ${t.type}`}>{t.type === 'income' ? <ArrowUpIcon /> : <ArrowDownIcon />}</div>
+                <div className="txn-info"><span>{t.desc}</span><span className="small">{t.date} • {t.cat}</span></div>
+                <span className={t.type === 'income' ? 'green' : 'red'}>{t.type === 'income' ? '+' : '-'}R$ {t.amount.toFixed(2)}</span>
+              </div>
+            ))}
+          </div>
+        );
+      };
+
+      const Wallet = () => (
+        <div className="screen">
+          <div className="page-hdr"><h1>Carteira</h1><span className="tag">Open Finance</span></div>
+          <div className="wallet-bal"><span>Saldo Consolidado</span><h2>R$ {balance.toFixed(2)}</h2></div>
+          
+          <div className="section"><div className="card-hdr"><h3>Contas</h3><button className="link" onClick={() => setShowBanks(true)}>+ Conectar</button></div></div>
+          {banks.length === 0 ? (
+            <div className="empty-sm"><BankIcon /><p>Nenhum banco conectado</p><button className="btn-sec" onClick={() => setShowBanks(true)}>Conectar</button></div>
+          ) : (
+            <div className="card">{banks.map(id => {
+              const b = bankList.find(x => x.id === id);
+              return <div key={id} className="bank-row"><div className="bank-icon" style={{ background: b.color }}>{b.name[0]}</div><div className="bank-info"><span>{b.name}</span><span className="small green">Conectado ✓</span></div><span className="green">R$ {(Math.random() * 3000 + 500).toFixed(2)}</span></div>;
+            })}</div>
+          )}
+
+          <div className="sub-card">
+            <div className="row"><div><h3>SmartCart PRO</h3><p className="small">{isPro ? 'Ativo' : 'R$ 1,99/mês'}</p></div><span className="green big">R$ 1,99</span></div>
+            {!isPro ? <button className="btn-primary" onClick={() => setShowPay(true)}>Assinar</button> : <div className="active-tag"><CheckIcon /> Ativo</div>}
+          </div>
+
+          <div className="section"><h3>Recursos PRO</h3></div>
+          {['Scanner ilimitado', 'Open Finance', 'Histórico de preços', 'Metas de economia', 'Exportar dados', 'Sem anúncios'].map((f, i) => (
+            <div key={i} className={`feat ${isPro ? 'on' : ''}`}><CheckIcon /><span>{f}</span></div>
+          ))}
+        </div>
+      );
+
+      // Modals
+      const CameraModal = () => (
+        <div className="overlay">
+          <div className="modal camera">
+            <button className="close" onClick={() => setShowCamera(false)}><CloseIcon /></button>
+            <div className="cam-view">
+              <div className="frame"><div className="c tl" /><div className="c tr" /><div className="c bl" /><div className="c br" /></div>
+              {scanning && <div className="scan-line" />}
+            </div>
+            <div className="cam-footer">
+              <p>Aponte para o produto</p>
+              <button className="capture" onClick={scan} disabled={scanning}>{scanning ? <div className="spinner" /> : <CameraIcon size={28} />}</button>
+              <span className="small">IA identificará automaticamente</span>
+            </div>
+          </div>
+        </div>
+      );
+
+      const PayModal = () => (
+        <div className="overlay">
+          <div className="modal">
+            <button className="close" onClick={() => setShowPay(false)}><CloseIcon /></button>
+            <div className="center"><div className="big-icon">⭐</div><h2>SmartCart PRO</h2><p className="green big">R$ 1,99<span className="small">/mês</span></p></div>
+            <div className="benefits">
+              <div>✓ Scanner ilimitado</div><div>✓ Open Finance</div><div>✓ Histórico de preços</div>
+              <div>✓ Metas de economia</div><div>✓ Exportar dados</div><div>✓ Sem anúncios</div>
+            </div>
+            <div className="methods"><span className="small">Pagamento via Stripe</span>
+              <div className="method on">💳 Cartão</div><div className="method">📱 PIX</div>
+            </div>
+            <button className="btn-primary" onClick={() => { setIsPro(true); setShowPay(false); }}>Assinar</button>
+            <p className="small center">Cancele quando quiser • 🔒 Seguro</p>
+          </div>
+        </div>
+      );
+
+      const AddTxnModal = () => (
+        <div className="overlay">
+          <div className="modal">
+            <button className="close" onClick={() => setShowAddTxn(false)}><CloseIcon /></button>
+            <h2>Nova Transação</h2>
+            <div className="toggle">
+              <button className={newTxn.type === 'income' ? 'on green-bg' : ''} onClick={() => setNewTxn(p => ({ ...p, type: 'income' }))}>Entrada</button>
+              <button className={newTxn.type === 'expense' ? 'on red-bg' : ''} onClick={() => setNewTxn(p => ({ ...p, type: 'expense' }))}>Saída</button>
+            </div>
+            <div className="field"><label>Descrição</label><input value={newTxn.desc} onChange={e => setNewTxn(p => ({ ...p, desc: e.target.value }))} placeholder="Ex: Salário" /></div>
+            <div className="field"><label>Valor (R$)</label><input type="number" value={newTxn.amount} onChange={e => setNewTxn(p => ({ ...p, amount: e.target.value }))} placeholder="0,00" /></div>
+            <div className="field"><label>Categoria</label>
+              <select value={newTxn.cat} onChange={e => setNewTxn(p => ({ ...p, cat: e.target.value }))}>
+                <option>Alimentos</option><option>Saúde</option><option>Transporte</option><option>Lazer</option><option>Renda</option><option>Outros</option>
+              </select>
+            </div>
+            <button className="btn-primary" onClick={addTxn}>Salvar</button>
+          </div>
+        </div>
+      );
+
+      const BanksModal = () => (
+        <div className="overlay">
+          <div className="modal">
+            <button className="close" onClick={() => setShowBanks(false)}><CloseIcon /></button>
+            <div className="center"><BankIcon /><h2>Open Finance</h2><p className="small">Conecte suas contas</p></div>
+            <div className="banks-grid">
+              {bankList.map(b => (
+                <div key={b.id} className={`bank-opt ${banks.includes(b.id) ? 'on' : ''}`} onClick={() => toggleBank(b.id)}>
+                  <div className="bank-logo" style={{ background: b.color }}>{b.name[0]}</div>
+                  <span>{b.name}</span>
+                  {banks.includes(b.id) && <div className="check-mark"><CheckIcon /></div>}
+                </div>
+              ))}
+            </div>
+            <p className="small center">🔒 Conexão segura</p>
+            <button className="btn-primary" onClick={() => setShowBanks(false)}>Concluir</button>
+          </div>
+        </div>
+      );
+
+      const AlertsModal = () => (
+        <div className="overlay" onClick={() => setShowAlerts(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setShowAlerts(false)}><CloseIcon /></button>
+            <h2>Notificações</h2>
+            {alerts.map(a => <div key={a.id} className="alert"><div className={`alert-icon ${a.type}`}>{a.type === 'price' ? <TrendingIcon /> : <BellIcon />}</div><span>{a.msg}</span></div>)}
+          </div>
+        </div>
+      );
+
+      const HistoryModal = () => (
+        <div className="overlay" onClick={() => setShowHistory(null)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setShowHistory(null)}><CloseIcon /></button>
+            <h2>Histórico de Preço</h2>
+            <p className="small">{showHistory.name}</p>
+            <div className="price-chart">
+              {showHistory.history.map((p, i) => (
+                <div key={i} className="price-col">
+                  <div className="price-bar" style={{ height: `${(p / Math.max(...showHistory.history)) * 100}%` }}><span>R${p}</span></div>
+                  <span>S{i + 1}</span>
+                </div>
+              ))}
+            </div>
+            <div className="price-sum">
+              <div><span className="small">Menor</span><span className="green">R$ {Math.min(...showHistory.history)}</span></div>
+              <div><span className="small">Atual</span><span>R$ {showHistory.price}</span></div>
+              <div><span className="small">Maior</span><span className="red">R$ {Math.max(...showHistory.history)}</span></div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const GoalModal = () => (
+        <div className="overlay" onClick={() => setShowGoal(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setShowGoal(false)}><CloseIcon /></button>
+            <h2>Nova Meta</h2>
+            <div className="field"><label>Nome</label><input value={newGoal.name} onChange={e => setNewGoal(p => ({ ...p, name: e.target.value }))} placeholder="Ex: Emergência" /></div>
+            <div className="field"><label>Valor Alvo (R$)</label><input type="number" value={newGoal.target} onChange={e => setNewGoal(p => ({ ...p, target: e.target.value }))} placeholder="0,00" /></div>
+            <button className="btn-primary" onClick={addGoalFn}>Criar</button>
+          </div>
+        </div>
+      );
+
+      const ExportModal = () => (
+        <div className="overlay" onClick={() => setShowExport(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <button className="close" onClick={() => setShowExport(false)}><CloseIcon /></button>
+            <h2>Exportar Dados</h2>
+            <button className="export-btn" onClick={() => exportData('csv')}><DownloadIcon /><div><span>CSV</span><span className="small">Excel, Sheets</span></div></button>
+            <button className="export-btn" onClick={() => exportData('json')}><DownloadIcon /><div><span>JSON</span><span className="small">Backup completo</span></div></button>
+          </div>
+        </div>
+      );
+
+      return (
+        <div className="app">
+          <style>{`
+            .app{font-family:'Inter',sans-serif;font-weight:300;background:#0f0f0f;min-height:100vh;color:#e5e5e5}
+            .screen{padding:20px;padding-bottom:100px}
+            .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+            .header h1{font-size:24px;font-weight:400;margin-top:4px}
+            .greeting{font-size:14px;color:#737373}
+            .hdr-right{display:flex;gap:12px;align-items:center}
+            .icon-btn{width:40px;height:40px;background:#1a1a1a;border:1px solid #262626;border-radius:12px;color:#a3a3a3;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+            .notif .dot{position:absolute;top:-2px;right:-2px;background:#f87171;width:16px;height:16px;border-radius:50%;font-size:9px;display:flex;align-items:center;justify-content:center;color:#fff}
+            .pro-btn{background:#1f1f1f;border:1px solid #333;color:#a3e635;padding:6px 14px;border-radius:8px;font-size:11px;cursor:pointer}
+            .pro-active{background:rgba(163,230,53,0.1);color:#a3e635;padding:6px 14px;border-radius:8px;font-size:11px}
+            .balance-card{background:linear-gradient(135deg,#a3e635,#84cc16);border-radius:20px;padding:24px;margin-bottom:20px}
+            .bal-label{font-size:13px;color:rgba(0,0,0,0.5)}
+            .bal-value{font-size:32px;font-weight:300;color:#0f0f0f;margin:8px 0 16px}
+            .bal-row{display:flex;gap:24px}
+            .bal-item{display:flex;align-items:center;gap:8px}
+            .bal-item svg{stroke:#0f0f0f}
+            .bal-item span{color:#0f0f0f;font-weight:400}
+            .green{color:#a3e635}.red{color:#f87171}.small{font-size:12px;color:#525252}
+            .card{background:#1a1a1a;border:1px solid #262626;border-radius:16px;padding:16px;margin-bottom:16px}
+            .card-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+            .card h3,.section h3{font-size:14px;font-weight:400}
+            .link{background:none;border:none;color:#a3e635;font-size:13px;cursor:pointer;font-family:inherit}
+            .goal-row{margin-bottom:12px}
+            .goal-info{display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px}
+            .bar{height:4px;background:#262626;border-radius:2px;overflow:hidden}
+            .bar.lg{height:8px;border-radius:4px}
+            .fill{height:100%;background:linear-gradient(90deg,#a3e635,#84cc16);border-radius:2px}
+            .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+            .action{background:#1a1a1a;border:1px solid #262626;border-radius:16px;padding:20px;cursor:pointer;position:relative}
+            .action-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+            .action-icon.green{background:linear-gradient(135deg,#a3e635,#84cc16);color:#0f0f0f}
+            .action-icon.gray{background:#262626;color:#a3a3a3}
+            .action h4{font-size:14px;font-weight:400;margin-bottom:4px}
+            .action p{font-size:12px;color:#525252}
+            .badge{position:absolute;top:12px;right:12px;background:#a3e635;color:#0f0f0f;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center}
+            .list-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #262626;cursor:pointer}
+            .list-item:last-child{border-bottom:none}
+            .list-item.done span{color:#525252;text-decoration:line-through}
+            .chk{width:20px;height:20px;border:1.5px solid #404040;border-radius:6px;display:flex;align-items:center;justify-content:center}
+            .chk.on{background:#a3e635;border-color:#a3e635;color:#0f0f0f}
+            .mini-item{display:flex;justify-content:space-between;padding:8px 0;font-size:13px;color:#a3a3a3}
+            .section{margin:20px 0 12px}
+            .txn{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#1a1a1a;border-radius:12px;margin-bottom:8px}
+            .txn-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+            .txn-icon.income{background:rgba(163,230,53,0.1)}
+            .txn-icon.expense{background:rgba(248,113,113,0.1)}
+            .txn-info{flex:1}
+            .txn-info span:first-child{display:block;font-size:14px}
+            .page-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+            .page-hdr h1{font-size:24px;font-weight:400}
+            .hdr-btns{display:flex;gap:8px}
+            .tag{background:rgba(163,230,53,0.1);color:#a3e635;padding:6px 12px;border-radius:20px;font-size:11px}
+            .add-row{display:flex;gap:8px;margin-bottom:20px}
+            .add-row input{flex:1;padding:12px 16px;background:#1a1a1a;border:1px solid #262626;border-radius:12px;color:#e5e5e5;font-size:14px;font-family:inherit}
+            .add-row input:focus{outline:none;border-color:#a3e635}
+            .add-btn{width:48px;background:#a3e635;border:none;border-radius:12px;color:#0f0f0f;display:flex;align-items:center;justify-content:center;cursor:pointer}
+            .list-full{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#1a1a1a;border-radius:12px;margin-bottom:8px}
+            .list-full.done{opacity:0.5}
+            .list-full.done span{text-decoration:line-through}
+            .list-full span{flex:1}
+            .del-sm{background:none;border:none;color:#525252;cursor:pointer}
+            .divider{padding:12px 0;font-size:12px;color:#525252}
+            .summary{display:flex;justify-content:space-between;padding:16px;background:#1a1a1a;border-radius:12px;margin-top:16px}
+            .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+            .row:last-child{margin-bottom:0}
+            .slider{width:100%;height:4px;-webkit-appearance:none;background:#333;border-radius:2px;outline:none;margin:12px 0}
+            .slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:#a3e635;border-radius:50%;cursor:pointer}
+            .prog-row{display:flex;align-items:center;gap:12px}
+            .prog-row .bar{flex:1}
+            .empty{text-align:center;padding:60px 20px;color:#525252}
+            .empty svg{margin-bottom:16px;stroke:#404040}
+            .empty h3{font-size:18px;color:#737373;font-weight:400;margin-bottom:8px}
+            .empty-sm{text-align:center;padding:32px;background:#1a1a1a;border:1px solid #262626;border-radius:16px}
+            .empty-sm svg{margin-bottom:12px;color:#404040}
+            .empty-sm p{color:#525252;margin-bottom:16px}
+            .cart-item{background:#1a1a1a;border:1px solid #262626;border-radius:12px;padding:16px;margin-bottom:10px}
+            .cart-top{display:flex;justify-content:space-between;align-items:center}
+            .cart-name{font-size:14px;font-weight:400}
+            .trend-btn{background:none;border:none;color:#525252;cursor:pointer}
+            .cart-meta{display:flex;gap:12px;margin:8px 0;font-size:12px;color:#525252}
+            .cart-bottom{display:flex;align-items:center;gap:12px}
+            .qty{display:flex;align-items:center;gap:12px;background:#0f0f0f;border-radius:8px;padding:4px}
+            .qty button{width:32px;height:32px;background:#262626;border:none;border-radius:6px;color:#a3a3a3;display:flex;align-items:center;justify-content:center;cursor:pointer}
+            .qty span{min-width:24px;text-align:center}
+            .cart-bottom>.green{flex:1;text-align:right}
+            .del-btn{background:rgba(248,113,113,0.1);border:none;width:36px;height:36px;border-radius:8px;color:#f87171;display:flex;align-items:center;justify-content:center;cursor:pointer}
+            .warn{background:rgba(248,113,113,0.1);color:#f87171;padding:12px;border-radius:8px;font-size:12px;text-align:center;margin:12px 0}
+            .fab{position:fixed;bottom:100px;right:20px;width:56px;height:56px;background:linear-gradient(135deg,#a3e635,#84cc16);border:none;border-radius:16px;color:#0f0f0f;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(163,230,53,0.3)}
+            .fin-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+            .fin-card{background:#1a1a1a;border:1px solid #262626;border-radius:12px;padding:16px}
+            .fin-card span:last-child{display:block;font-size:16px;margin-top:8px}
+            .spend-row{margin-bottom:12px}
+            .goal-card{margin-bottom:12px}
+            .wallet-bal{background:linear-gradient(135deg,#a3e635,#84cc16);border-radius:20px;padding:28px;text-align:center;margin-bottom:24px}
+            .wallet-bal span{font-size:13px;color:rgba(0,0,0,0.5)}
+            .wallet-bal h2{font-size:32px;font-weight:300;color:#0f0f0f;margin-top:8px}
+            .bank-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #262626}
+            .bank-row:last-child{border-bottom:none}
+            .bank-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:#fff}
+            .bank-info{flex:1}
+            .bank-info span:first-child{display:block;font-size:14px}
+            .sub-card{background:#1a1a1a;border:2px solid #a3e635;border-radius:16px;padding:20px;margin:24px 0}
+            .sub-card h3{font-size:16px;font-weight:400}
+            .big{font-size:20px}
+            .active-tag{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(163,230,53,0.1);color:#a3e635;padding:12px;border-radius:10px}
+            .feat{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#1a1a1a;border-radius:10px;margin-bottom:6px;color:#404040;font-size:13px}
+            .feat.on{color:#e5e5e5}
+            .feat.on svg{stroke:#a3e635}
+            .btn-primary{width:100%;background:linear-gradient(135deg,#a3e635,#84cc16);border:none;padding:14px;border-radius:12px;color:#0f0f0f;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;margin-top:12px}
+            .btn-sec{background:#1a1a1a;border:1px solid #333;padding:12px 24px;border-radius:10px;color:#e5e5e5;font-size:13px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-family:inherit}
+            .overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.9);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+            .modal{background:#171717;border-radius:24px;width:100%;max-width:360px;padding:32px 24px;position:relative;max-height:90vh;overflow-y:auto}
+            .modal.camera{padding:0;overflow:hidden}
+            .close{position:absolute;top:16px;right:16px;background:#262626;border:none;width:36px;height:36px;border-radius:10px;color:#a3a3a3;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10}
+            .modal h2{font-size:20px;font-weight:400;margin-bottom:20px}
+            .center{text-align:center}
+            .big-icon{font-size:40px;margin-bottom:12px}
+            .benefits{background:#0f0f0f;border-radius:12px;padding:16px;margin:20px 0;font-size:13px;color:#a3a3a3}
+            .benefits div{padding:6px 0}
+            .methods{margin-bottom:16px}
+            .methods .small{display:block;margin-bottom:8px}
+            .method{display:flex;align-items:center;gap:12px;padding:12px;background:#0f0f0f;border:1px solid #262626;border-radius:10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+            .method.on{border-color:#a3e635}
+            .toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:24px}
+            .toggle button{padding:12px;background:#0f0f0f;border:1px solid #262626;border-radius:10px;color:#525252;font-size:13px;cursor:pointer;font-family:inherit}
+            .toggle button.on.green-bg{border-color:#a3e635;color:#a3e635}
+            .toggle button.on.red-bg{border-color:#f87171;color:#f87171}
+            .field{margin-bottom:16px;text-align:left}
+            .field label{display:block;font-size:12px;color:#525252;margin-bottom:8px}
+            .field input,.field select{width:100%;padding:12px;background:#0f0f0f;border:1px solid #262626;border-radius:10px;color:#e5e5e5;font-size:14px;font-family:inherit}
+            .field input:focus,.field select:focus{outline:none;border-color:#a3e635}
+            .banks-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+            .bank-opt{background:#0f0f0f;border:1px solid #262626;border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;position:relative}
+            .bank-opt.on{border-color:#a3e635}
+            .bank-logo{width:40px;height:40px;margin:0 auto 8px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:#fff}
+            .bank-opt span{font-size:11px;color:#a3a3a3}
+            .check-mark{position:absolute;top:8px;right:8px;width:18px;height:18px;background:#a3e635;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#0f0f0f}
+            .check-mark svg{width:10px;height:10px}
+            .alert{display:flex;align-items:center;gap:12px;padding:14px;background:#0f0f0f;border-radius:10px;margin-bottom:8px;font-size:13px}
+            .alert-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+            .alert-icon.price{background:rgba(163,230,53,0.1);color:#a3e635}
+            .alert-icon.budget{background:rgba(248,113,113,0.1);color:#f87171}
+            .price-chart{display:flex;justify-content:space-between;align-items:flex-end;height:120px;gap:8px;margin:20px 0}
+            .price-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+            .price-bar{width:100%;background:linear-gradient(180deg,#a3e635,#65a30d);border-radius:4px 4px 0 0;position:relative;min-height:20px;display:flex;align-items:flex-start;justify-content:center}
+            .price-bar span{font-size:8px;color:#fff;margin-top:4px}
+            .price-col>span{font-size:10px;color:#525252;margin-top:8px}
+            .price-sum{display:flex;justify-content:space-between;text-align:center}
+            .price-sum div span:first-child{display:block;margin-bottom:4px}
+            .export-btn{display:flex;align-items:center;gap:16px;width:100%;padding:16px;background:#0f0f0f;border:1px solid #262626;border-radius:12px;cursor:pointer;text-align:left;margin-bottom:10px;color:#e5e5e5}
+            .export-btn:hover{border-color:#a3e635}
+            .export-btn div span:first-child{display:block;font-size:14px}
+            .cam-view{aspect-ratio:3/4;background:linear-gradient(180deg,#1f1f1f,#0f0f0f);display:flex;align-items:center;justify-content:center;position:relative}
+            .frame{width:220px;height:160px;position:relative}
+            .c{position:absolute;width:20px;height:20px;border:2px solid #a3e635}
+            .c.tl{top:0;left:0;border-right:none;border-bottom:none}
+            .c.tr{top:0;right:0;border-left:none;border-bottom:none}
+            .c.bl{bottom:0;left:0;border-right:none;border-top:none}
+            .c.br{bottom:0;right:0;border-left:none;border-top:none}
+            .scan-line{position:absolute;left:calc(50% - 110px);width:220px;height:2px;background:#a3e635;box-shadow:0 0 8px #a3e635;animation:scan 2s infinite}
+            @keyframes scan{0%,100%{top:calc(50% - 80px)}50%{top:calc(50% + 80px)}}
+            .cam-footer{padding:24px;text-align:center}
+            .cam-footer p{color:#525252;font-size:13px;margin-bottom:20px}
+            .capture{width:64px;height:64px;background:linear-gradient(135deg,#a3e635,#84cc16);border:3px solid #fff;border-radius:50%;color:#0f0f0f;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 auto 16px}
+            .capture:disabled{opacity:0.7}
+            .spinner{width:24px;height:24px;border:2px solid rgba(0,0,0,0.2);border-top-color:#0f0f0f;border-radius:50%;animation:spin 1s linear infinite}
+            @keyframes spin{to{transform:rotate(360deg)}}
+            .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#0f0f0f;border-top:1px solid #1f1f1f;padding:12px 10px 28px;display:flex;justify-content:space-around;max-width:430px;margin:0 auto}
+            .nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:8px 12px;position:relative}
+            .nav-btn span{font-size:10px;color:#525252;font-family:inherit}
+            .nav-btn.on span{color:#a3e635}
+            .nav-badge{position:absolute;top:2px;right:6px;background:#a3e635;color:#0f0f0f;width:16px;height:16px;border-radius:50%;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center}
+          `}</style>
+
+          {tab === 'home' && <Home />}
+          {tab === 'list' && <List />}
+          {tab === 'cart' && <Cart />}
+          {tab === 'finance' && <Finance />}
+          {tab === 'wallet' && <Wallet />}
+
+          {showCamera && <CameraModal />}
+          {showPay && <PayModal />}
+          {showAddTxn && <AddTxnModal />}
+          {showBanks && <BanksModal />}
+          {showAlerts && <AlertsModal />}
+          {showHistory && <HistoryModal />}
+          {showGoal && <GoalModal />}
+          {showExport && <ExportModal />}
+
+          <nav className="bottom-nav">
+            <button className={`nav-btn ${tab === 'home' ? 'on' : ''}`} onClick={() => setTab('home')}><HomeIcon active={tab === 'home'} /><span>Início</span></button>
+            <button className={`nav-btn ${tab === 'list' ? 'on' : ''}`} onClick={() => setTab('list')}><ListIcon active={tab === 'list'} /><span>Lista</span></button>
+            <button className={`nav-btn ${tab === 'cart' ? 'on' : ''}`} onClick={() => setTab('cart')}>{cart.length > 0 && <span className="nav-badge">{cart.length}</span>}<CartIcon active={tab === 'cart'} /><span>Carrinho</span></button>
+            <button className={`nav-btn ${tab === 'finance' ? 'on' : ''}`} onClick={() => setTab('finance')}><ChartIcon active={tab === 'finance'} /><span>Finanças</span></button>
+            <button className={`nav-btn ${tab === 'wallet' ? 'on' : ''}`} onClick={() => setTab('wallet')}><WalletIcon active={tab === 'wallet'} /><span>Carteira</span></button>
+          </nav>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
